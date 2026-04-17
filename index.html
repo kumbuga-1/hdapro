@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HDA Pro">
+<link rel="manifest" href="manifest.json">
+<title>HDA Pro · Football Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080c18; --surface:#0f1525; --surface2:#161d30; --surface3:#1e2740;
+  --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+  --accent:#00d4ff; --accent2:#7c3aed; --green:#10b981; --red:#ef4444; --yellow:#f59e0b;
+  --text:#e2e8f0; --text2:#94a3b8; --text3:#64748b;
+  --radius:20px; --radius-sm:12px; --font:'Syne',sans-serif; --mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;top:-200px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(124,58,237,.08) 0%,transparent 70%);pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;bottom:-200px;left:-200px;width:500px;height:500px;background:radial-gradient(circle,rgba(0,212,255,.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(8,12,24,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:60px;}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:800;letter-spacing:-.5px;}
+.nav-logo .orb{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;}
+/* LAYOUT */
+.app{max-width:900px;margin:0 auto;padding:20px 16px 100px;position:relative;z-index:1;}
+.page{display:none;} .page.active{display:block;}
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:16px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,.3),transparent);}
+/* HERO */
+.hero{background:linear-gradient(135deg,#0f1525 0%,#161d30 50%,#1a1040 100%);border-radius:var(--radius);padding:28px 22px;margin-bottom:16px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.hero::after{content:'⚽';position:absolute;right:-10px;top:-20px;font-size:120px;opacity:.05;transform:rotate(20deg);}
+.hero-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:6px;}
+.hero-title{font-size:1.8rem;font-weight:800;line-height:1.1;margin-bottom:4px;}
+.hero-sub{font-size:.85rem;color:var(--text2);}
+/* FIELDS */
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px;}
+.field input,.field select{width:100%;background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:.95rem;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1);}
+.field input::placeholder{color:var(--text3);}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+/* ODDS */
+.odds-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:4px 0;}
+.odds-chip{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px;text-align:center;}
+.odds-chip .odds-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:2px;}
+.odds-chip input{background:none;border:none;color:var(--text);font-family:var(--mono);font-size:1.1rem;font-weight:500;text-align:center;width:100%;padding:2px 0;outline:none;}
+/* FORM CIRCLES */
+.form-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;display:block;}
+.form-circles{display:flex;gap:8px;flex-wrap:wrap;}
+.form-circle{width:44px;height:44px;border-radius:50%;border:2px solid var(--border2);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;transition:all .15s;user-select:none;-webkit-user-select:none;}
+.form-circle .gn{font-size:.52rem;color:var(--text3);font-weight:600;line-height:1;}
+.form-circle .gv{font-size:.74rem;font-weight:800;line-height:1;color:var(--text3);}
+.form-circle[data-state="W"]{background:rgba(16,185,129,.2);border-color:var(--green);}
+.form-circle[data-state="W"] .gv,.form-circle[data-state="W"] .gn{color:var(--green);}
+.form-circle[data-state="D"]{background:rgba(245,158,11,.2);border-color:var(--yellow);}
+.form-circle[data-state="D"] .gv,.form-circle[data-state="D"] .gn{color:var(--yellow);}
+.form-circle[data-state="L"]{background:rgba(239,68,68,.2);border-color:var(--red);}
+.form-circle[data-state="L"] .gv,.form-circle[data-state="L"] .gn{color:var(--red);}
+.form-circle:active{transform:scale(.88);}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:40px;font-family:var(--font);font-size:.88rem;font-weight:700;cursor:pointer;border:none;transition:all .2s;letter-spacing:.5px;touch-action:manipulation;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0099cc);color:#000;box-shadow:0 4px 20px rgba(0,212,255,.3);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,212,255,.4);}
+.btn-secondary{background:var(--surface3);color:var(--text);border:1px solid var(--border2);}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-full{width:100%;} .btn-sm{padding:7px 14px;font-size:.75rem;}
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.section-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+.icon-blue{background:rgba(0,212,255,.1);} .icon-purple{background:rgba(124,58,237,.1);}
+.icon-green{background:rgba(16,185,129,.1);} .icon-yellow{background:rgba(245,158,11,.1);}
+.section-title{font-size:1rem;font-weight:700;}
+/* RESULT CARD */
+.result-card{background:linear-gradient(135deg,var(--surface2) 0%,var(--surface3) 100%);border:1px solid var(--border2);border-radius:var(--radius);padding:20px;margin-top:16px;display:none;}
+.result-card.visible{display:block;animation:fadeIn .3s ease both;}
+/* RECOMMENDATION */
+.rec-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 22px;border-radius:40px;font-size:1.1rem;font-weight:800;letter-spacing:1px;margin-bottom:12px;}
+.rec-home{background:rgba(0,212,255,.15);color:var(--accent);border:1.5px solid rgba(0,212,255,.4);}
+.rec-draw{background:rgba(245,158,11,.15);color:var(--yellow);border:1.5px solid rgba(245,158,11,.4);}
+.rec-away{background:rgba(124,58,237,.15);color:#a78bfa;border:1.5px solid rgba(124,58,237,.4);}
+.rec-nobet{background:rgba(148,163,184,.1);color:var(--text2);border:1.5px solid rgba(148,163,184,.2);}
+/* VALUE GRID */
+.value-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.value-cell{background:var(--surface);border-radius:var(--radius-sm);padding:12px;text-align:center;border:1px solid var(--border);}
+.vc-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px;}
+.vc-val{font-size:1rem;font-weight:700;font-family:var(--mono);}
+.vc-prob{font-size:.72rem;color:var(--text2);margin-top:2px;}
+.vc-pos{color:var(--green);} .vc-neg{color:var(--red);}
+/* RINGS */
+.pct-rings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0;}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.ring-lbl{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);}
+.ring-sub{font-size:.72rem;font-weight:700;font-family:var(--mono);color:var(--text2);}
+.ring-svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--surface3);stroke-width:5;}
+.ring-fg{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .6s ease;}
+.r-accent .ring-fg{stroke:var(--accent);}
+.r-yellow .ring-fg{stroke:var(--yellow);}
+.r-purple .ring-fg{stroke:#a78bfa;}
+.r-green .ring-fg{stroke:var(--green);}
+/* SCORE PRED */
+.score-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:8px;}
+.score-chip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;transition:border-color .2s;}
+.score-chip.top{border-color:var(--accent);background:rgba(0,212,255,.07);}
+.score-chip .ss{font-size:1.05rem;font-weight:800;font-family:var(--mono);color:var(--text);}
+.score-chip .sp{font-size:.72rem;font-weight:700;margin-top:2px;}
+.score-chip .so{font-size:.58rem;color:var(--text3);}
+/* DC TABLE */
+.dc-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px;}
+.dc-table th{padding:9px 7px;text-align:left;font-size:.63rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);border-bottom:1px solid var(--border);}
+.dc-table td{padding:9px 7px;border-bottom:1px solid var(--border);color:var(--text2);}
+.dc-table td:first-child{color:var(--text);font-weight:600;}
+.dc-yes{color:var(--green);font-weight:700;} .dc-no{color:var(--red);}
+/* AI */
+.ai-insight{background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2);border-radius:var(--radius-sm);padding:14px 16px;margin-top:12px;font-size:.83rem;color:var(--text2);line-height:1.6;}
+.ai-lbl{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#a78bfa;margin-bottom:8px;}
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:14px 0;}
+/* HISTORY */
+.history-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.stat-chip{background:var(--surface2);border-radius:var(--radius-sm);padding:12px;text-align:center;border:1px solid var(--border);}
+.stat-chip .sc-val{font-size:1.3rem;font-weight:800;font-family:var(--mono);color:var(--accent);}
+.stat-chip .sc-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin-top:2px;}
+.history-entry{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;}
+.history-entry.won{border-left-color:var(--green);}
+.history-entry.lost{border-left-color:var(--red);}
+.he-match{font-size:.92rem;font-weight:700;}
+.he-league{font-size:.7rem;color:var(--text3);margin-top:2px;}
+.he-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.he-badge{padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;background:var(--surface3);color:var(--text2);}
+.he-pred{background:rgba(0,212,255,.1);color:var(--accent);}
+/* RESULT PICKER */
+.rp-btn{padding:6px 12px;border-radius:20px;font-size:.75rem;font-weight:700;cursor:pointer;border:1.5px solid var(--border2);background:var(--surface3);color:var(--text2);font-family:var(--font);transition:all .15s;}
+.rp-btn[data-val="H"].active{background:rgba(0,212,255,.15);border-color:var(--accent);color:var(--accent);}
+.rp-btn[data-val="D"].active{background:rgba(245,158,11,.15);border-color:var(--yellow);color:var(--yellow);}
+.rp-btn[data-val="A"].active{background:rgba(239,68,68,.15);border-color:var(--red);color:var(--red);}
+/* EDIT PANEL */
+.edit-panel{background:var(--surface3);border-radius:var(--radius-sm);padding:14px;margin-top:10px;display:none;border:1px solid var(--border2);}
+.edit-panel.open{display:block;animation:fadeIn .2s ease both;}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ef{display:flex;flex-direction:column;gap:4px;}
+.ef label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);}
+.ef input,.ef select{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--font);font-size:.85rem;padding:7px 10px;outline:none;width:100%;-webkit-appearance:none;}
+.ef input:focus{border-color:var(--accent);}
+/* SCORE INPUT */
+.score-inp{width:44px;text-align:center;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:1rem;font-weight:700;padding:6px 4px;outline:none;}
+/* PILL */
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.7rem;font-weight:700;}
+.pill-green{background:rgba(16,185,129,.15);color:var(--green);}
+.pill-red{background:rgba(239,68,68,.15);color:var(--red);}
+.pill-yellow{background:rgba(245,158,11,.15);color:var(--yellow);}
+.pill-blue{background:rgba(0,212,255,.1);color:var(--accent);}
+/* SLIDERS */
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.slider-row label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);white-space:nowrap;min-width:110px;}
+.slider-row input[type="range"]{flex:1;accent-color:var(--accent);cursor:pointer;}
+.slider-val{font-family:var(--mono);font-size:.85rem;color:var(--accent);min-width:38px;text-align:right;}
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,14,26,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:100;}
+.bn-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:4px;color:var(--text3);transition:color .2s;border:none;background:none;font-family:var(--font);}
+.bn-tab.active{color:var(--accent);}
+.bn-icon{font-size:1.3rem;} .bn-label{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+/* INSTALL */
+.install-banner{background:linear-gradient(135deg,rgba(0,212,255,.1),rgba(124,58,237,.1));border:1px solid rgba(0,212,255,.2);border-radius:var(--radius-sm);padding:14px 16px;display:none;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;}
+.install-banner.visible{display:flex;}
+/* MISC */
+.spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.conf-bar{height:6px;border-radius:3px;background:var(--surface3);overflow:hidden;margin-top:4px;}
+.conf-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .5s ease;}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);}
+.empty-state .es-icon{font-size:3rem;margin-bottom:12px;}
+::-webkit-scrollbar{width:4px;height:4px;} ::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px;}
+@media(max-width:480px){
+  .history-stats{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:1fr 1fr;}
+  .pct-rings{gap:6px;}
+  .score-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));}
+  .card{padding:16px;} .hero-title{font-size:1.5rem;}
+  .edit-grid{grid-template-columns:1fr;}
+  .value-grid{grid-template-columns:1fr 1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo"><div class="orb">⚽</div><span>HDA Pro</span></div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="spinner" id="aiSpinner"></div>
+    <span style="font-size:.7rem;color:var(--accent);font-weight:700;letter-spacing:1px;" id="aiStatus"></span>
+  </div>
+</nav>
+
+<div class="bottom-nav">
+  <button class="bn-tab active" data-page="predict" onclick="switchPage('predict')"><span class="bn-icon">🎯</span><span class="bn-label">Predict</span></button>
+  <button class="bn-tab" data-page="history" onclick="switchPage('history')"><span class="bn-icon">📋</span><span class="bn-label">History</span></button>
+  <button class="bn-tab" data-page="ai" onclick="switchPage('ai')"><span class="bn-icon">🧠</span><span class="bn-label">AI</span></button>
+  <button class="bn-tab" data-page="settings" onclick="switchPage('settings')"><span class="bn-icon">⚙️</span><span class="bn-label">Settings</span></button>
+</div>
+
+<div class="app">
+
+  <div class="install-banner" id="installBanner">
+    <div><div style="font-size:.8rem;font-weight:700;margin-bottom:2px;">Install HDA Pro</div><div style="font-size:.72rem;color:var(--text2);">Add to home screen · works offline</div></div>
+    <button class="btn btn-primary btn-sm" id="installBtn">Install</button>
+  </div>
+
+  <!-- PREDICT PAGE -->
+  <div class="page active" id="page-predict">
+    <div class="hero">
+      <div class="hero-label">⚡ Match Intelligence</div>
+      <div class="hero-title">Predict &amp; Analyse</div>
+      <div class="hero-sub">Score prediction · Market percentages · Value edges</div>
+    </div>
+
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-blue">🏟️</div><div class="section-title">Match Details</div></div>
+      <div class="grid-3">
+        <div class="field"><label>🏠 Home</label><input id="homeTeam" placeholder="Home team" value="Bournemouth"></div>
+        <div class="field"><label>🏆 League</label><input list="leagueOptions" id="leagueInput" placeholder="League" value="Premier League">
+          <datalist id="leagueOptions"><option value="Premier League"><option value="La Liga"><option value="Bundesliga"><option value="Serie A"><option value="Ligue 1"><option value="Championship"><option value="Eredivisie"><option value="Primeira Liga"><option value="AFCON"><option value="Other"></datalist>
+        </div>
+        <div class="field"><label>✈️ Away</label><input id="awayTeam" placeholder="Away team" value="Leicester"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-yellow">💰</div><div class="section-title">Odds</div></div>
+      <div class="odds-row">
+        <div class="odds-chip"><div class="odds-label">1 · Home</div><input id="homeOdds" type="number" step="0.01" min="1.01" value="2.35"></div>
+        <div class="odds-chip"><div class="odds-label">X · Draw</div><input id="drawOdds" type="number" step="0.01" min="1.01" value="3.30"></div>
+        <div class="odds-chip"><div class="odds-label">2 · Away</div><input id="awayOdds" type="number" step="0.01" min="1.01" value="3.13"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;">Double Chance Odds (optional)</div>
+        <div class="odds-row">
+          <div class="odds-chip"><div class="odds-label">1X</div><input id="dc1xOdds" type="number" step="0.01" placeholder="—"></div>
+          <div class="odds-chip"><div class="odds-label">X2</div><input id="dcX2Odds" type="number" step="0.01" placeholder="—"></div>
+          <div class="odds-chip"><div class="odds-label">12</div><input id="dc12Odds" type="number" step="0.01" placeholder="—"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-green">📊</div><div class="section-title">Team Form</div><span style="font-size:.7rem;color:var(--text3);margin-left:auto;">Tap circles to cycle W/D/L</span></div>
+      <div style="margin-bottom:14px;">
+        <span class="form-label">🏠 Home — Last 5 Home Games</span>
+        <div class="form-circles" id="homeFormCircles">
+          <div class="form-circle" data-team="home" data-idx="0" data-state="" onclick="cycleForm(this)"><span class="gn">G1</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="home" data-idx="1" data-state="" onclick="cycleForm(this)"><span class="gn">G2</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="home" data-idx="2" data-state="" onclick="cycleForm(this)"><span class="gn">G3</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="home" data-idx="3" data-state="" onclick="cycleForm(this)"><span class="gn">G4</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="home" data-idx="4" data-state="" onclick="cycleForm(this)"><span class="gn">G5</span><span class="gv">—</span></div>
+        </div>
+      </div>
+      <div>
+        <span class="form-label">✈️ Away — Last 5 Away Games</span>
+        <div class="form-circles" id="awayFormCircles">
+          <div class="form-circle" data-team="away" data-idx="0" data-state="" onclick="cycleForm(this)"><span class="gn">G1</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="away" data-idx="1" data-state="" onclick="cycleForm(this)"><span class="gn">G2</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="away" data-idx="2" data-state="" onclick="cycleForm(this)"><span class="gn">G3</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="away" data-idx="3" data-state="" onclick="cycleForm(this)"><span class="gn">G4</span><span class="gv">—</span></div>
+          <div class="form-circle" data-team="away" data-idx="4" data-state="" onclick="cycleForm(this)"><span class="gn">G5</span><span class="gv">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <button class="btn btn-primary" style="flex:2;" onclick="calculateAndDisplay()">📊 Analyse Match</button>
+      <button class="btn btn-secondary" style="flex:1;" onclick="saveToHistory()">💾 Save</button>
+    </div>
+
+    <div class="result-card" id="resultCard"><div id="resultInner"></div></div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div class="hero">
+      <div class="hero-label">📋 Track Record</div>
+      <div class="hero-title">Match History</div>
+      <div class="hero-sub">Tap ✏️ to edit any entry · Record results to train AI</div>
+    </div>
+    <div class="card">
+      <div class="history-stats" id="historyStats">
+        <div class="stat-chip"><div class="sc-val">—</div><div class="sc-label">Matches</div></div>
+        <div class="stat-chip"><div class="sc-val">—</div><div class="sc-label">Accuracy</div></div>
+        <div class="stat-chip"><div class="sc-val">—</div><div class="sc-label">ROI</div></div>
+        <div class="stat-chip"><div class="sc-val">—</div><div class="sc-label">Won</div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="exportHistory()">📤 Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">📥 Import</button>
+        <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑 Clear All</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importHistory(event)">
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- AI PAGE -->
+  <div class="page" id="page-ai">
+    <div class="hero">
+      <div class="hero-label">🧠 Neural Engine</div>
+      <div class="hero-title">AI Intelligence</div>
+      <div class="hero-sub">Learns from every result you record</div>
+    </div>
+    <div class="card"><div class="section-header"><div class="section-icon icon-purple">⚡</div><div class="section-title">Model Status</div></div><div id="aiModelStats"></div></div>
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-blue">🔮</div><div class="section-title">AI Deep Analysis</div></div>
+      <p style="font-size:.83rem;color:var(--text2);margin-bottom:14px;">Full Claude AI analysis — score prediction, risk profile, best bet signal.</p>
+      <button class="btn btn-primary btn-full" id="aiAnalyseBtn" onclick="runAIAnalysis()">🧠 Run Deep Analysis</button>
+      <div id="aiAnalysisResult" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-yellow">🎛️</div><div class="section-title">Optimize Parameters</div></div>
+      <p style="font-size:.83rem;color:var(--text2);margin-bottom:14px;">Auto-tune model to your recorded history for max ROI.</p>
+      <div class="slider-row"><label>Adj Multiplier</label><input type="range" id="adjMult" min="0" max="0.3" step="0.01" value="0" oninput="updateSliders()"><span class="slider-val" id="adjMultVal">0.00</span></div>
+      <div class="slider-row"><label>Draw Adj Base</label><input type="range" id="drawBase" min="0" max="0.15" step="0.01" value="0.1" oninput="updateSliders()"><span class="slider-val" id="drawBaseVal">0.10</span></div>
+      <button class="btn btn-secondary btn-full" onclick="optimizeParameters()" style="margin-top:8px;">📈 Optimize from History</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="hero">
+      <div class="hero-label">⚙️ Configuration</div>
+      <div class="hero-title">Settings</div>
+      <div class="hero-sub">Install · Data · About</div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-blue">📱</div><div class="section-title">Install App</div></div>
+      <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin-bottom:14px;font-size:.82rem;color:var(--text2);line-height:1.8;">
+        <strong style="color:var(--text);">iOS Safari:</strong> Tap Share → "Add to Home Screen"<br>
+        <strong style="color:var(--text);">Android Chrome:</strong> Menu ⋮ → "Add to Home Screen"<br>
+        <strong style="color:var(--text);">Desktop Chrome:</strong> Click install icon in address bar
+      </div>
+      <button class="btn btn-primary btn-full" id="installBtnSettings">📲 Install Now</button>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-green">💾</div><div class="section-title">Data</div></div>
+      <div style="font-size:.83rem;color:var(--text2);margin-bottom:12px;" id="dataStats">All data stored locally on your device.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="exportHistory()">📤 Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">📥 Import</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-icon icon-yellow">ℹ️</div><div class="section-title">About</div></div>
+      <div style="font-size:.82rem;color:var(--text2);line-height:1.8;"><strong style="color:var(--text);">HDA Pro</strong> v2.1 · Football Intelligence<br>Score prediction · Double chance markets · AI learning engine · Poisson model for scorelines.<br><br>Probabilities derived from bookmaker odds (vig-removed), adjusted for form momentum and league patterns learned from your history.</div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ===== STATE =====
+const STORAGE_KEY='hda_pro_v2';
+let appData={ history:[], params:{adjMult:0,drawBase:.1}, aiLearning:{leagueWeights:{},totalBets:0,wins:0} };
+let lastResult=null, deferredPrompt=null;
+
+// ===== STORAGE =====
+function loadData(){ try{ const s=localStorage.getItem(STORAGE_KEY); if(s) appData={...appData,...JSON.parse(s)}; }catch(e){} updateSliders(); renderHistory(); renderAIStats(); updateDataStats(); }
+function saveData(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(appData)); }
+
+// ===== NAV =====
+function switchPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bn-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector('[data-page="'+page+'"]').classList.add('active');
+  if(page==='history') renderHistory();
+  if(page==='ai') renderAIStats();
+}
+
+// ===== FORM CIRCLES =====
+function cycleForm(el){
+  const states=['','W','D','L'];
+  const next=states[(states.indexOf(el.dataset.state)+1)%states.length];
+  el.dataset.state=next;
+  el.querySelector('.gv').textContent=next||'—';
+}
+function getFormString(team){
+  let s='';
+  document.querySelectorAll('.form-circle[data-team="'+team+'"]').forEach(c=>{ if(c.dataset.state) s+=c.dataset.state; });
+  return s||'-----';
+}
+
+// ===== SLIDERS =====
+function updateSliders(){
+  const am=parseFloat(document.getElementById('adjMult').value);
+  const db=parseFloat(document.getElementById('drawBase').value);
+  document.getElementById('adjMultVal').textContent=am.toFixed(2);
+  document.getElementById('drawBaseVal').textContent=db.toFixed(2);
+  appData.params={adjMult:am,drawBase:db};
+}
+
+// ===== POISSON SCORE PREDICTOR =====
+function poissonPMF(lam,k){ if(lam<=0) return k===0?1:0; let lp=-lam+k*Math.log(lam); for(let i=1;i<=k;i++) lp-=Math.log(i); return Math.exp(lp); }
+function predictScores(lh,la){
+  const max=6; const scores=[];
+  for(let h=0;h<=max;h++) for(let a=0;a<=max;a++) scores.push({h,a,prob:poissonPMF(lh,h)*poissonPMF(la,a)});
+  scores.sort((x,y)=>y.prob-x.prob);
+  const tot=scores.reduce((s,x)=>s+x.prob,0);
+  return scores.slice(0,12).map(s=>({...s,prob:s.prob/tot}));
+}
+
+// ===== MODEL =====
+function runModel(opts={}){
+  const hO=parseFloat(document.getElementById('homeOdds').value)||2;
+  const dO=parseFloat(document.getElementById('drawOdds').value)||3;
+  const aO=parseFloat(document.getElementById('awayOdds').value)||3;
+  const hFs=opts.homeForm!==undefined?opts.homeForm:getFormString('home');
+  const aFs=opts.awayForm!==undefined?opts.awayForm:getFormString('away');
+  const adjMult=opts.adjMult!==undefined?opts.adjMult:appData.params.adjMult;
+  const drawBase=opts.drawBase!==undefined?opts.drawBase:appData.params.drawBase;
+  const league=document.getElementById('leagueInput').value.trim();
+
+  const hP=1/hO,dP=1/dO,aP=1/aO,tot=hP+dP+aP;
+  const hT=hP/tot,dT=dP/tot,aT=aP/tot;
+
+  const parseFm=s=>{
+    const c=s.replace(/[^WDL]/g,'');
+    let sc=0,w=0;
+    c.split('').forEach((x,i)=>{ const wt=i+1; sc+=(x==='W'?3:x==='D'?1:0)*wt; w+=3*wt; });
+    return {mom:w?sc/w:.5,len:c.length};
+  };
+  const hF=parseFm(hFs),aF=parseFm(aFs);
+  const sd=hF.mom-aF.mom;
+
+  const ld=appData.aiLearning.leagueWeights[league];
+  const lb=(ld&&ld.total>=5)?(ld.homeWins/ld.total-0.45)*0.05:0;
+
+  const adj=sd*adjMult+lb;
+  const dAdj=(1-Math.abs(sd))*drawBase;
+
+  const hAP=Math.max(.02,Math.min(.96,hT+adj));
+  const dAP=Math.max(.02,Math.min(.96,dT+dAdj));
+  const aAP=Math.max(.02,Math.min(.96,aT-adj));
+
+  const hV=hAP*hO-1, dV=dAP*dO-1, aV=aAP*aO-1;
+  let rec='NO BET';
+  [{v:hV,r:'HOME'},{v:dV,r:'DRAW'},{v:aV,r:'AWAY'}].sort((a,b)=>b.v-a.v).forEach(x=>{ if(x.v>0&&rec==='NO BET') rec=x.r; });
+
+  const p1x=Math.min(.99,hAP+dAP), px2=Math.min(.99,dAP+aAP), p12=Math.min(.99,hAP+aAP);
+  const a1x=parseFloat(document.getElementById('dc1xOdds').value)||null;
+  const aX2=parseFloat(document.getElementById('dcX2Odds').value)||null;
+  const a12=parseFloat(document.getElementById('dc12Odds').value)||null;
+
+  const maxV=Math.max(hV,dV,aV);
+  const conf=Math.min(99,Math.max(10,Math.round(50+maxV*180)));
+
+  // Poisson lambda — derived from prob-weighted attack/defense
+  const lh=Math.max(.3,(0.7+hF.mom*.6)*(hAP/0.45)*(0.7+(1-aF.mom)*.6)/(0.7+(1-hF.mom)*.6));
+  const la=Math.max(.3,(0.7+aF.mom*.6)*(aAP/0.30)*(0.7+(1-hF.mom)*.6)/(0.7+(1-aF.mom)*.6));
+
+  return {
+    homeTeam:document.getElementById('homeTeam').value.trim()||'Home',
+    awayTeam:document.getElementById('awayTeam').value.trim()||'Away',
+    league,hOdds:hO,dOdds:dO,aOdds:aO,homeFormStr:hFs,awayFormStr:aFs,
+    hTrue:hT,dTrue:dT,aTrue:aT,hAP,dAP,aAP,hV,dV,aV,rec,
+    p1x,px2,p12,fair1X:1/p1x,fairX2:1/px2,fair12:1/p12,
+    a1x,aX2,a12,
+    v1x:a1x?p1x*a1x-1:null,vX2:aX2?px2*aX2-1:null,v12:a12?p12*a12-1:null,
+    conf,homeMom:hF.mom,awayMom:aF.mom,
+    scores:predictScores(lh,la),lh,la
+  };
+}
+
+// ===== RING SVG =====
+function ring(pct,cls,lbl,sub){
+  const r=28,c=2*Math.PI*r,off=(c-(pct/100)*c).toFixed(1);
+  return `<div class="ring-wrap">
+    <span class="ring-lbl">${lbl}</span>
+    <svg class="ring-svg ${cls}" width="68" height="68" viewBox="0 0 68 68">
+      <circle class="ring-bg" cx="34" cy="34" r="${r}"/>
+      <circle class="ring-fg" cx="34" cy="34" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off}"/>
+      <text x="34" y="34" dominant-baseline="middle" text-anchor="middle" transform="rotate(90,34,34)"
+        style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--text);">${pct}%</text>
+    </svg>
+    <span class="ring-sub">${sub}</span>
+  </div>`;
+}
+
+// ===== DISPLAY =====
+function calculateAndDisplay(){
+  lastResult=runModel();
+  const r=lastResult;
+  const rc={HOME:'rec-home',DRAW:'rec-draw',AWAY:'rec-away','NO BET':'rec-nobet'}[r.rec];
+  const fv=v=>`<span class="${v>=0?'vc-pos':'vc-neg'}">${v>=0?'+':''}${v.toFixed(3)}</span>`;
+
+  const hPct=Math.round(r.hAP*100), dPct=Math.round(r.dAP*100), aPct=Math.round(r.aAP*100);
+  const p1=Math.round(r.p1x*100), p2=Math.round(r.px2*100), p3=Math.round(r.p12*100);
+
+  const dcRow=(lbl,prob,fair,actual,value)=>{
+    const pct=Math.round(prob*100), hasB=actual!==null, isV=value>0;
+    return `<tr>
+      <td><strong>${lbl}</strong></td>
+      <td><strong style="color:var(--accent);font-family:var(--mono);">${pct}%</strong></td>
+      <td style="font-family:var(--mono);">${fair.toFixed(2)}</td>
+      <td style="font-family:var(--mono);">${actual?actual.toFixed(2):'—'}</td>
+      <td style="font-family:var(--mono);">${value!==null?(value>=0?'+':'')+value.toFixed(3):'—'}</td>
+      <td class="${hasB?(isV?'dc-yes':'dc-no'):''}">${hasB?(isV?'✅ BET':'❌ SKIP'):'—'}</td>
+    </tr>`;
+  };
+
+  const top=r.scores[0];
+  const chips=r.scores.slice(0,8).map((s,i)=>{
+    const out=s.h>s.a?'Home Win':s.h<s.a?'Away Win':'Draw';
+    const pct=Math.round(s.prob*100);
+    const col=i===0?'var(--accent)':i<3?'var(--text2)':'var(--text3)';
+    return `<div class="score-chip${i===0?' top':''}">
+      <div class="ss">${s.h}–${s.a}</div>
+      <div class="sp" style="color:${col};">${pct}%</div>
+      <div class="so">${out}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultInner').innerHTML=`
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <div>
+        <span class="rec-badge ${rc}">${r.rec==='NO BET'?'⏸ NO BET':'⚡ '+r.rec}</span>
+        <div style="font-size:.78rem;color:var(--text3);margin-top:4px;">${r.homeTeam} vs ${r.awayTeam} · ${r.league}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:.65rem;color:var(--text3);margin-bottom:2px;">CONFIDENCE</div>
+        <div style="font-size:1.2rem;font-weight:800;font-family:var(--mono);color:${r.conf>65?'var(--green)':r.conf>40?'var(--yellow)':'var(--red)'};">${r.conf}%</div>
+        <div class="conf-bar" style="width:80px;margin-left:auto;"><div class="conf-fill" style="width:${r.conf}%"></div></div>
+      </div>
+    </div>
+
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px;">1X2 Win Probabilities</div>
+    <div class="pct-rings">
+      ${ring(hPct,'r-accent','Home',r.hOdds.toFixed(2))}
+      ${ring(dPct,'r-yellow','Draw',r.dOdds.toFixed(2))}
+      ${ring(aPct,'r-purple','Away',r.aOdds.toFixed(2))}
+    </div>
+
+    <div class="value-grid" style="margin-top:10px;">
+      <div class="value-cell"><div class="vc-label">Home Edge</div><div class="vc-val">${fv(r.hV)}</div></div>
+      <div class="value-cell"><div class="vc-label">Draw Edge</div><div class="vc-val">${fv(r.dV)}</div></div>
+      <div class="value-cell"><div class="vc-label">Away Edge</div><div class="vc-val">${fv(r.aV)}</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px;">Double Chance Probabilities</div>
+    <div class="pct-rings" style="margin-bottom:12px;">
+      ${ring(p1,'r-accent','1X','Home/Draw')}
+      ${ring(p2,'r-purple','X2','Draw/Away')}
+      ${ring(p3,'r-green','12','Home/Away')}
+    </div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <table class="dc-table">
+        <thead><tr><th>Market</th><th>Prob%</th><th>Fair</th><th>Odds</th><th>Edge</th><th>Signal</th></tr></thead>
+        <tbody>
+          ${dcRow('1X · Home/Draw',r.p1x,r.fair1X,r.a1x,r.v1x)}
+          ${dcRow('X2 · Draw/Away',r.px2,r.fairX2,r.aX2,r.vX2)}
+          ${dcRow('12 · Home/Away',r.p12,r.fair12,r.a12,r.v12)}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:6px;">🎯 Score Prediction</div>
+    <div style="font-size:.78rem;color:var(--text2);margin-bottom:8px;">Top scoreline: <strong style="color:var(--accent);font-family:var(--mono);font-size:1.05rem;">${top.h}–${top.a}</strong> · ${Math.round(top.prob*100)}% · Expected goals ${r.lh.toFixed(2)} – ${r.la.toFixed(2)}</div>
+    <div class="score-grid">${chips}</div>
+
+    <div class="ai-insight" style="margin-top:14px;">
+      <div class="ai-lbl">🧠 Quick Insight</div>
+      ${quickInsight(r)}
+    </div>
+  `;
+  document.getElementById('resultCard').classList.add('visible');
+  setTimeout(()=>document.getElementById('resultCard').scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+function quickInsight(r){
+  const lines=[];
+  const margin=((1/r.hOdds+1/r.dOdds+1/r.aOdds-1)*100).toFixed(1);
+  lines.push(`Market overround <strong>${margin}%</strong>.`);
+  if(r.homeMom>0.65) lines.push(`Home momentum strong (${(r.homeMom*100).toFixed(0)}%).`);
+  else if(r.homeMom<0.35) lines.push(`Home poor form (${(r.homeMom*100).toFixed(0)}%).`);
+  if(r.awayMom>0.65) lines.push(`Away momentum strong (${(r.awayMom*100).toFixed(0)}%).`);
+  else if(r.awayMom<0.35) lines.push(`Away struggling on road (${(r.awayMom*100).toFixed(0)}%).`);
+  if(r.rec==='NO BET') lines.push('No positive value edge found.');
+  else lines.push(`Value on <strong>${r.rec}</strong> (edge +${Math.max(r.hV,r.dV,r.aV).toFixed(3)}).`);
+  const ld=appData.aiLearning.leagueWeights[r.league];
+  if(ld&&ld.total>=5) lines.push(`AI: ${ld.total} ${r.league} matches tracked — ${(ld.homeWins/ld.total*100).toFixed(0)}% home wins.`);
+  return lines.join(' ');
+}
+
+// ===== SAVE TO HISTORY =====
+function saveToHistory(){
+  if(!lastResult){ alert('Calculate a match first!'); return; }
+  const r=lastResult;
+  const entry={
+    id:Date.now()+Math.random(),
+    homeTeam:r.homeTeam, awayTeam:r.awayTeam, league:r.league,
+    homeOdds:r.hOdds, drawOdds:r.dOdds, awayOdds:r.aOdds,
+    dc1x:r.a1x, dcX2:r.aX2, dc12:r.a12,
+    homeForm:r.homeFormStr, awayForm:r.awayFormStr,
+    prediction:r.rec, hValue:r.hV, dValue:r.dV, aValue:r.aV,
+    v1x:r.v1x, vX2:r.vX2, v12:r.v12,
+    confidence:r.conf,
+    topScore:r.scores[0], prob1X:r.p1x, probX2:r.px2, prob12:r.p12,
+    lh:r.lh, la:r.la,
+    actual:null, score:null,
+    timestamp:new Date().toISOString()
+  };
+  appData.history.push(entry);
+  saveData();
+  switchPage('history');
+}
+
+// ===== RENDER HISTORY =====
+function renderHistory(){
+  const list=document.getElementById('historyList'); if(!list) return;
+  if(!appData.history.length){
+    list.innerHTML=`<div class="empty-state"><div class="es-icon">📋</div><div>No matches saved. Calculate &amp; save first!</div></div>`;
+    updateHistoryStats([]);
+    return;
+  }
+  updateHistoryStats(appData.history.filter(h=>h.actual));
+  list.innerHTML=appData.history.slice().reverse().map(e=>buildEntry(e)).join('');
+  updateDataStats();
+}
+
+function buildEntry(e){
+  let sc='pending', pill='';
+  if(e.actual){
+    const aw=e.actual==='H'?'HOME':e.actual==='D'?'DRAW':'AWAY';
+    const won=e.prediction!=='NO BET'&&e.prediction===aw;
+    sc=won?'won':'lost';
+    pill=`<span class="pill ${won?'pill-green':'pill-red'}">${won?'✅ WON':'❌ LOST'}</span>`;
+  }
+  const date=new Date(e.timestamp).toLocaleDateString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const scoreDisp=e.score?`<span style="font-family:var(--mono);font-weight:800;">${e.score.home}–${e.score.away}</span>`:'';
+  const topSc=e.topScore?`🎯 <strong style="font-family:var(--mono);">${e.topScore.h}–${e.topScore.a}</strong> (${Math.round((e.topScore.prob||0)*100)}%)`:'';
+  const p1=e.prob1X?Math.round(e.prob1X*100)+'%':'—';
+  const p2=e.probX2?Math.round(e.probX2*100)+'%':'—';
+  const p3=e.prob12?Math.round(e.prob12*100)+'%':'—';
+  const eid=CSS.escape(String(e.id));
+
+  return `<div class="history-entry ${sc}" id="he-${e.id}">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;min-width:0;">
+        <div class="he-match">${e.homeTeam} vs ${e.awayTeam}</div>
+        <div class="he-league">${e.league} · ${date}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        ${scoreDisp} ${pill}
+        <button class="btn btn-secondary btn-sm" onclick="toggleEdit('${e.id}')" style="padding:5px 10px;">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delEntry('${e.id}')" style="padding:5px 10px;">🗑</button>
+      </div>
+    </div>
+
+    <div class="he-meta">
+      <span class="he-badge he-pred">🎯 ${e.prediction}</span>
+      <span class="he-badge">${e.homeOdds.toFixed(2)} / ${e.drawOdds.toFixed(2)} / ${e.awayOdds.toFixed(2)}</span>
+      ${e.confidence?`<span class="pill pill-blue">⚡ ${e.confidence}%</span>`:''}
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
+      <span style="font-size:.72rem;color:var(--text3);">1X <strong style="color:var(--accent);">${p1}</strong></span>
+      <span style="font-size:.72rem;color:var(--text3);">X2 <strong style="color:#a78bfa;">${p2}</strong></span>
+      <span style="font-size:.72rem;color:var(--text3);">12 <strong style="color:var(--green);">${p3}</strong></span>
+      ${topSc?`<span style="font-size:.72rem;color:var(--text3);">${topSc}</span>`:''}
+    </div>
+
+    <div style="margin-top:10px;">
+      <div class="form-label">Full-Time Score &amp; Result</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:5px;">
+          <input class="score-inp" type="number" min="0" max="20" placeholder="0"
+            value="${e.score?e.score.home:''}"
+            oninput="liveScore('${e.id}',this.value,this.nextElementSibling.nextElementSibling.value)">
+          <span style="font-size:1rem;font-weight:800;color:var(--text3);">–</span>
+          <input class="score-inp" type="number" min="0" max="20" placeholder="0"
+            value="${e.score?e.score.away:''}"
+            oninput="liveScore('${e.id}',this.previousElementSibling.previousElementSibling.value,this.value)">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${['H','D','A'].map(v=>`<button class="rp-btn ${e.actual===v?'active':''}" data-val="${v}" onclick="setActual('${e.id}','${v}',this)">${v==='H'?'Home Win':v==='D'?'Draw':'Away Win'}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="edit-panel" id="edit-${e.id}">
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px;">✏️ Edit Match Details</div>
+      <div class="edit-grid">
+        <div class="ef"><label>Home Team</label><input value="${e.homeTeam}" onchange="editF('${e.id}','homeTeam',this.value)"></div>
+        <div class="ef"><label>Away Team</label><input value="${e.awayTeam}" onchange="editF('${e.id}','awayTeam',this.value)"></div>
+        <div class="ef"><label>League</label><input value="${e.league}" onchange="editF('${e.id}','league',this.value)"></div>
+        <div class="ef"><label>Prediction</label>
+          <select onchange="editF('${e.id}','prediction',this.value)">
+            ${['HOME','DRAW','AWAY','NO BET'].map(v=>`<option ${e.prediction===v?'selected':''}>${v}</option>`).join('')}
+          </select>
+        </div>
+        <div class="ef"><label>Home Odds</label><input type="number" step="0.01" value="${e.homeOdds}" onchange="editF('${e.id}','homeOdds',parseFloat(this.value))"></div>
+        <div class="ef"><label>Draw Odds</label><input type="number" step="0.01" value="${e.drawOdds}" onchange="editF('${e.id}','drawOdds',parseFloat(this.value))"></div>
+        <div class="ef"><label>Away Odds</label><input type="number" step="0.01" value="${e.awayOdds}" onchange="editF('${e.id}','awayOdds',parseFloat(this.value))"></div>
+        <div class="ef"><label>1X Odds</label><input type="number" step="0.01" value="${e.dc1x||''}" placeholder="—" onchange="editF('${e.id}','dc1x',parseFloat(this.value)||null)"></div>
+        <div class="ef"><label>X2 Odds</label><input type="number" step="0.01" value="${e.dcX2||''}" placeholder="—" onchange="editF('${e.id}','dcX2',parseFloat(this.value)||null)"></div>
+        <div class="ef"><label>12 Odds</label><input type="number" step="0.01" value="${e.dc12||''}" placeholder="—" onchange="editF('${e.id}','dc12',parseFloat(this.value)||null)"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="toggleEdit('${e.id}')" style="margin-top:10px;">✅ Done Editing</button>
+    </div>
+  </div>`;
+}
+
+function toggleEdit(id){
+  const p=document.getElementById('edit-'+id);
+  if(p) p.classList.toggle('open');
+}
+
+function editF(id,field,value){
+  const e=appData.history.find(h=>String(h.id)===String(id));
+  if(!e) return;
+  e[field]=value;
+  saveData();
+  renderHistory();
+}
+
+function liveScore(id,hv,av){
+  const hs=parseInt(hv),as=parseInt(av);
+  if(isNaN(hs)||isNaN(as)) return;
+  const e=appData.history.find(h=>String(h.id)===String(id));
+  if(!e) return;
+  e.score={home:hs,away:as};
+  const derived=hs>as?'H':hs<as?'A':'D';
+  if(!e.actual){ e.actual=derived; learnFromResult(e); }
+  saveData();
+  renderHistory();
+}
+
+function setActual(id,actual,btn){
+  const e=appData.history.find(h=>String(h.id)===String(id));
+  if(!e) return;
+  e.actual=actual;
+  saveData();
+  learnFromResult(e);
+  renderHistory();
+}
+
+function delEntry(id){
+  appData.history=appData.history.filter(h=>String(h.id)!==String(id));
+  saveData(); renderHistory(); renderAIStats();
+}
+
+function updateHistoryStats(wr){
+  const el=document.getElementById('historyStats'); if(!el) return;
+  const total=appData.history.length;
+  let correct=0,roi=0,bets=0;
+  wr.forEach(e=>{
+    if(e.prediction==='NO BET') return;
+    bets++;
+    const aw=e.actual==='H'?'HOME':e.actual==='D'?'DRAW':'AWAY';
+    const won=e.prediction===aw;
+    if(won) correct++;
+    const odds=e.prediction==='HOME'?e.homeOdds:e.prediction==='DRAW'?e.drawOdds:e.awayOdds;
+    roi+=won?odds-1:-1;
+  });
+  const acc=bets?(correct/bets*100).toFixed(0)+'%':'—';
+  const roiStr=bets?(roi/bets*100).toFixed(1)+'%':'—';
+  const rc=bets&&roi/bets>0?'var(--green)':'var(--red)';
+  el.innerHTML=`
+    <div class="stat-chip"><div class="sc-val">${total}</div><div class="sc-label">Matches</div></div>
+    <div class="stat-chip"><div class="sc-val">${acc}</div><div class="sc-label">Accuracy</div></div>
+    <div class="stat-chip"><div class="sc-val" style="color:${rc}">${roiStr}</div><div class="sc-label">ROI</div></div>
+    <div class="stat-chip"><div class="sc-val">${correct}</div><div class="sc-label">Won</div></div>`;
+}
+
+// ===== AI LEARNING =====
+function learnFromResult(e){
+  if(!e.actual||e._learned) return;
+  e._learned=true;
+  const ai=appData.aiLearning;
+  if(!ai.leagueWeights[e.league]) ai.leagueWeights[e.league]={total:0,homeWins:0,draws:0,awayWins:0};
+  const ld=ai.leagueWeights[e.league];
+  ld.total++;
+  if(e.actual==='H') ld.homeWins++;
+  else if(e.actual==='D') ld.draws++;
+  else ld.awayWins++;
+  const aw=e.actual==='H'?'HOME':e.actual==='D'?'DRAW':'AWAY';
+  if(e.prediction!=='NO BET'){ ai.totalBets++; if(e.prediction===aw) ai.wins++; }
+  saveData();
+}
+
+function renderAIStats(){
+  const el=document.getElementById('aiModelStats'); if(!el) return;
+  const ai=appData.aiLearning;
+  const wr=appData.history.filter(h=>h.actual);
+  const acc=ai.totalBets?(ai.wins/ai.totalBets*100).toFixed(1):'—';
+  const rows=Object.entries(ai.leagueWeights).filter(([,d])=>d.total>=1).map(([n,d])=>{
+    const hw=(d.homeWins/d.total*100).toFixed(0),dw=(d.draws/d.total*100).toFixed(0),aw=(d.awayWins/d.total*100).toFixed(0);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:.85rem;font-weight:600;">${n}</span>
+      <span style="font-size:.75rem;color:var(--text2);">${d.total} · <span style="color:var(--accent);">${hw}%H</span> / <span style="color:var(--yellow);">${dw}%D</span> / <span style="color:#a78bfa;">${aw}%A</span></span>
+    </div>`;
+  }).join('');
+  el.innerHTML=`
+    <div class="history-stats" style="margin-bottom:14px;">
+      <div class="stat-chip"><div class="sc-val">${wr.length}</div><div class="sc-label">Trained</div></div>
+      <div class="stat-chip"><div class="sc-val">${acc}%</div><div class="sc-label">Accuracy</div></div>
+      <div class="stat-chip"><div class="sc-val">${ai.totalBets}</div><div class="sc-label">Bets</div></div>
+      <div class="stat-chip"><div class="sc-val">${Object.keys(ai.leagueWeights).length}</div><div class="sc-label">Leagues</div></div>
+    </div>
+    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px;">League Intelligence</div>
+    ${rows||'<div style="color:var(--text3);font-size:.83rem;">Record match results to build league intelligence.</div>'}`;
+}
+
+// ===== AI DEEP ANALYSIS =====
+async function runAIAnalysis(){
+  const btn=document.getElementById('aiAnalyseBtn');
+  const rEl=document.getElementById('aiAnalysisResult');
+  const spin=document.getElementById('aiSpinner');
+  const stat=document.getElementById('aiStatus');
+  if(!lastResult){ rEl.innerHTML=`<div class="ai-insight" style="color:var(--yellow);">⚠️ Calculate a match first on the Predict tab.</div>`; return; }
+  btn.disabled=true; btn.textContent='🧠 Analysing…'; spin.style.display='block'; stat.textContent='AI THINKING';
+
+  const r=lastResult, ai=appData.aiLearning;
+  const wr=appData.history.filter(h=>h.actual);
+  const acc=ai.totalBets>0?(ai.wins/ai.totalBets*100).toFixed(1)+'%':'N/A';
+  const topScores=r.scores.slice(0,5).map(s=>`${s.h}-${s.a}(${Math.round(s.prob*100)}%)`).join(', ');
+  const prompt=`You are an expert football betting analyst. Be concise, data-driven, professional.
+
+Match: ${r.homeTeam} vs ${r.awayTeam} (${r.league})
+Odds: H${r.hOdds}/D${r.dOdds}/A${r.aOdds}
+True probs (no-vig): H${(r.hTrue*100).toFixed(1)}% D${(r.dTrue*100).toFixed(1)}% A${(r.aTrue*100).toFixed(1)}%
+Model probs: H${(r.hAP*100).toFixed(1)}% D${(r.dAP*100).toFixed(1)}% A${(r.aAP*100).toFixed(1)}%
+Value edges: H${r.hV.toFixed(3)} D${r.dV.toFixed(3)} A${r.aV.toFixed(3)}
+DC probabilities: 1X ${Math.round(r.p1x*100)}% / X2 ${Math.round(r.px2*100)}% / 12 ${Math.round(r.p12*100)}%
+Form momentum: Home ${(r.homeMom*100).toFixed(0)}% | Away ${(r.awayMom*100).toFixed(0)}%
+Expected goals: ${r.lh.toFixed(2)} – ${r.la.toFixed(2)}
+Score predictions: ${topScores}
+Recommendation: ${r.rec} (Confidence: ${r.conf}%)
+History: ${wr.length} matches tracked, accuracy ${acc}
+League: ${JSON.stringify(ai.leagueWeights[r.league]||{})}
+
+Give:
+1. 🎯 VERDICT (2 sentences max)
+2. 📊 KEY FACTORS (3 bullets, data-specific)
+3. ⚽ SCORE CALL (most likely score + brief why)
+4. ⚠️ RISKS (2 max)
+5. 💡 BEST BET (exact market or NO BET)
+
+No fluff. Analysts hate waffle.`;
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await resp.json();
+    const text=data.content?.map(c=>c.text||'').join('')||'No response.';
+    rEl.innerHTML=`<div class="ai-insight"><div class="ai-lbl">🧠 Deep Analysis · ${r.homeTeam} vs ${r.awayTeam}</div><div style="white-space:pre-wrap;line-height:1.7;">${text}</div></div>`;
+  }catch(err){
+    rEl.innerHTML=`<div class="ai-insight" style="color:var(--red);">⚠️ AI unavailable. Check connection.<br><small>${err.message}</small></div>`;
+  }
+  btn.disabled=false; btn.textContent='🧠 Run Deep Analysis'; spin.style.display='none'; stat.textContent='';
+}
+
+// ===== OPTIMIZE =====
+function optimizeParameters(){
+  const wr=appData.history.filter(h=>h.actual);
+  if(wr.length<5){ alert('Need ≥5 matches with results.'); return; }
+  const aVals=[0,.05,.1,.15,.2,.25], dVals=[.06,.08,.1,.12,.14];
+  let bestROI=-Infinity, bestA=0, bestD=.1;
+  aVals.forEach(adj=>dVals.forEach(draw=>{
+    let profit=0,bets=0;
+    wr.forEach(e=>{
+      const hP=1/e.homeOdds,dP=1/e.drawOdds,aP=1/e.awayOdds,t=hP+dP+aP;
+      const hT=hP/t,dT=dP/t,aT=aP/t;
+      const pf=s=>{const c=s.replace(/[^WDL]/g,'');let sc=0,w=0;c.split('').forEach((x,i)=>{const wt=i+1;sc+=(x==='W'?3:x==='D'?1:0)*wt;w+=3*wt;});return{m:w?sc/w:.5};};
+      const hF=pf(e.homeForm||''),aF=pf(e.awayForm||'');
+      const sd=hF.m-aF.m,av=sd*adj,da=(1-Math.abs(sd))*draw;
+      const hV=(hT+av)*e.homeOdds-1,dV=(dT+da)*e.drawOdds-1,aV=(aT-av)*e.awayOdds-1;
+      let rec='NO BET'; if(hV>0)rec='HOME'; else if(dV>0)rec='DRAW'; else if(aV>0)rec='AWAY';
+      if(rec!=='NO BET'){bets++;const aw=e.actual==='H'?'HOME':e.actual==='D'?'DRAW':'AWAY';const win=rec===aw;const odds=rec==='HOME'?e.homeOdds:rec==='DRAW'?e.drawOdds:e.awayOdds;profit+=win?odds-1:-1;}
+    });
+    const roi=bets?profit/bets:-1; if(roi>bestROI){bestROI=roi;bestA=adj;bestD=draw;}
+  }));
+  document.getElementById('adjMult').value=bestA;
+  document.getElementById('drawBase').value=bestD;
+  updateSliders(); saveData();
+  alert(`✅ Optimized!\nAdj Mult: ${bestA.toFixed(2)}\nDraw Base: ${bestD.toFixed(2)}\nROI: ${(bestROI*100).toFixed(2)}%`);
+}
+
+// ===== IMPORT / EXPORT =====
+function exportHistory(){
+  const blob=new Blob([JSON.stringify(appData.history,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`hda_pro_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importHistory(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{try{const imp=JSON.parse(ev.target.result);if(Array.isArray(imp)){appData.history=[...appData.history,...imp];saveData();renderHistory();alert(`✅ Imported ${imp.length} entries.`);}}catch(e){alert('Invalid file.');}};
+  reader.readAsText(file);
+}
+function clearHistory(){
+  if(confirm('Clear ALL history and AI learning?')){
+    appData.history=[]; appData.aiLearning={leagueWeights:{},totalBets:0,wins:0};
+    saveData(); renderHistory(); renderAIStats();
+  }
+}
+function updateDataStats(){
+  const el=document.getElementById('dataStats'); if(!el) return;
+  el.textContent=`${appData.history.length} matches · ${(JSON.stringify(appData).length/1024).toFixed(1)}KB · Local storage`;
+}
+
+// ===== PWA =====
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').classList.add('visible');});
+function setupInstall(){
+  ['installBtn','installBtnSettings'].forEach(id=>{
+    const btn=document.getElementById(id); if(!btn) return;
+    btn.onclick=async()=>{
+      if(deferredPrompt){deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==='accepted')document.getElementById('installBanner').classList.remove('visible');deferredPrompt=null;}
+      else alert('📱 iOS: Share → "Add to Home Screen"\n🤖 Android: Menu → "Add to Home Screen"\n💻 Desktop: Install icon in address bar');
+    };
+  });
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded',()=>{
+  loadData(); setupInstall(); calculateAndDisplay();
+});
+</script>
+</body>
+</html>
